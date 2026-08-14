@@ -80,9 +80,26 @@ void main() {
     // Clamp to [ambient .. 1] range
     vec3 finalLighting = clamp(litColor, vec3(0.3, 0.3, 0.3), vec3(1.0));
 
+    // new world color reveal logic
+    vec2 uv = (vWorldPosition.xz - worldMin) / worldRevealSize;
+    float mask = texture(worldReveal, uv).r;
+    float n = noise(vWorldPosition.xz * 2.0) - .5;
+    float boundary = 1.0 - abs(mask * 2.0 - 1.0);
+    float noisyMask = mask + n * .35 * boundary;
+    float revealed = smoothstep(.35, .65, noisyMask);
+    float edge = revealed * (1. - revealed) * 0.2;
+
     // === Texture sample ===
     vec4 baseColor = texture(uSampler, vec3(vTexCoord, vDepth));
-    vec3 shadedColor = baseColor.rgb * finalLighting;
+    float grayTexture = dot(baseColor, vec4(.299, .587, .114, 1.0));
+    grayTexture = (grayTexture - .5) * .55 + .5;
+    vec3 deadAlbedo = vec3(grayTexture);
+    deadAlbedo *= 0.4;
+    deadAlbedo = mix(deadAlbedo, vec3(.45), .2);
+    vec3 materialColor = mix(deadAlbedo, baseColor.rgb, revealed);
+
+
+    vec3 shadedColor = materialColor.rgb * finalLighting;
 
     // === Fog ===
     float depth = linearizeDepth(gl_FragCoord.z, 1.0, 700.0);
@@ -96,12 +113,8 @@ void main() {
     float feather = 5.0;
     float revealRadius = 60.0;
 
-    vec2 uv = (vWorldPosition.xz - worldMin) / worldRevealSize;
-    float mask = texture(worldReveal, uv).r;
-    float n = noise(vWorldPosition.xz * 4.0) - .5;
-    float revealed = smoothstep(.3, .7, mask + n * .3);
-    float edge = revealed * (1. - revealed) * 0.2;
-    foggedColor += edge * 2.0;
+
+//    foggedColor += edge * 0.5;
 
 
 
@@ -110,8 +123,9 @@ void main() {
 
     // === Final output ===
     // outColor = vec4(foggedColor, baseColor.a);
+    vec3 colorIncreaser = vec3(1.5, 1.5, 1.5);
     float gray = dot(foggedColor, vec3(.299, .587, .114));
-    vec3 grayedMixColor = mix(vec3(gray), foggedColor, revealed);
+    vec3 grayedMixColor = mix(vec3(gray), foggedColor * colorIncreaser, revealed);
     outColor = vec4(grayedMixColor, baseColor.a);
 
     if (outColor.a < 0.2) {
