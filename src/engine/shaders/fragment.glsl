@@ -42,6 +42,22 @@ float linearizeDepth(float z, float near, float far) {
     return (2.0 * near) / (far + near - z * (far - near));
 }
 
+float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f*f*(3.0-2.0*f);
+
+    return mix(
+        mix(hash(i), hash(i+vec2(1,0)), f.x),
+        mix(hash(i+vec2(0,1)), hash(i+1.0), f.x),
+        f.y
+    );
+}
+
 void main() {
     // === Shadow sampling ===
     float shadowFactor = sampleShadowPCF(shadowMap, positionFromLightPov);
@@ -81,7 +97,9 @@ void main() {
     float revealRadius = 60.0;
 
     vec2 uv = (vWorldPosition.xz - worldMin) / worldRevealSize;
-    float revealed = texture(worldReveal, uv).r;
+    float mask = texture(worldReveal, uv).r;
+    float n = noise(vWorldPosition.xz * 4.0) - .5;
+    float revealed = smoothstep(.3, .7, mask + n * .3);
     float edge = revealed * (1. - revealed) * 0.2;
     foggedColor += edge * 2.0;
 
