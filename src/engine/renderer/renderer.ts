@@ -6,13 +6,14 @@ import {
   alpha, frameA, frameB,
   lightPovMvp,
   modelviewProjection,
-  normalMatrix,
-  u_viewDirectionProjectionInverse, uSampler, uViewProj,
+  normalMatrix, playerPosition,
+  u_viewDirectionProjectionInverse, uSampler, uViewProj, worldMatrix,
 } from '@/engine/shaders/shaders';
 import { EnhancedDOMPoint } from '@/engine/enhanced-dom-point';
 import {createOrtho, Object3d} from "@/engine/renderer/object-3d";
 import {wireParticles} from "@/engine/particles";
 import {Mesh} from "@/engine/renderer/mesh";
+import {ThirdPersonPlayer} from "@/core/third-person-player";
 
 // IMPORTANT! The index of a given buffer in the buffer array must match it's respective data location in the shader.
 // This allows us to use the index while looping through buffers to bind the attributes. So setting a buffer
@@ -34,6 +35,8 @@ gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 const modelviewProjectionLocation = gl.getUniformLocation(lilgl.program, modelviewProjection)!;
 const normalMatrixLocation =  gl.getUniformLocation(lilgl.program, normalMatrix)!;
 const viewDirectionProjectionInverseLocation = gl.getUniformLocation(lilgl.skyboxProgram, u_viewDirectionProjectionInverse)!;
+const playerLocationLocation = gl.getUniformLocation(lilgl.program, playerPosition);
+const worldMatrixLocation = gl.getUniformLocation(lilgl.program, worldMatrix);
 
 const origin = new EnhancedDOMPoint(0, 0, 0);
 
@@ -85,6 +88,7 @@ const [particleVao, drawParticles] = wireParticles();
 const particleViewProjectionMatrixLocation = gl.getUniformLocation(lilgl.particleProgram, uViewProj);
 // end particle setup
 
+
 function renderMesh(mesh: Mesh, viewProjectionMatrix: DOMMatrix) {
   const modelViewProjectionMatrix = viewProjectionMatrix.multiply(mesh.worldMatrix);
   gl.uniformMatrix4fv(lightPovMvpRenderLocation, false, textureSpaceMvp.multiply(mesh.worldMatrix).toFloat32Array());
@@ -92,6 +96,7 @@ function renderMesh(mesh: Mesh, viewProjectionMatrix: DOMMatrix) {
   gl.uniform1i(frameALocation, mesh.frameA);
   gl.uniform1i(frameBLocation, mesh.frameB);
   gl.uniform1f(alphaLocation, mesh.alpha);
+  gl.uniformMatrix4fv(worldMatrixLocation, false, mesh.worldMatrix.toFloat32Array());
 
   gl.vertexAttrib1f(AttributeLocation.TextureDepth, mesh.material?.texture?.id ?? -1.0);
   gl.bindVertexArray(mesh.geometry.vao!);
@@ -103,10 +108,13 @@ function renderMesh(mesh: Mesh, viewProjectionMatrix: DOMMatrix) {
   gl.drawElements(gl.TRIANGLES, mesh.geometry.getIndices()!.length, gl.UNSIGNED_SHORT, 0);
 }
 
-export function render(camera: Camera, scene: Scene) {
+export function render(camera: Camera, scene: Scene, player: ThirdPersonPlayer, worldRevealed: Uint8Array) {
   const viewMatrix = camera.worldMatrix.inverse();
   const viewMatrixCopy = viewMatrix.scale(1, 1, 1);
   const viewProjectionMatrix = camera.projection.multiply(viewMatrix);
+
+  const transformedPosition = player.mesh.worldMatrix.transformPoint(player.collisionSphere.center)
+  gl.uniform3fv(playerLocationLocation, new Float32Array(player.collisionSphere.center.toArray()));
 
   // ---------------------------------------------------
   // Render shadow map to depth texture

@@ -28,5 +28,8 @@
     "vite": "vite serve --host",
     "tsc": "tsc --watch --noEmit"
   },
-  "author": "Rob Louie"
+  "author": "Rob Louie",
+  "dependencies": {
+    "tslib": "^2.8.1"
+  }
 }

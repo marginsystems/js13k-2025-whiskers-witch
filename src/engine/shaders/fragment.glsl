@@ -8,9 +8,12 @@ in float vDepth;
 in vec3 vNormal;
 in mat4 vNormalMatrix;
 in vec4 positionFromLightPov;
+in vec3 vPlayerPosition;
+in vec3 vWorldPosition;
 
 uniform mediump sampler2DArray uSampler;
 uniform mediump sampler2DShadow shadowMap;
+uniform mediump sampler2d worldReveal;
 
 vec3 lightDirection = normalize(vec3(0.3, 0.3, 0.2));
 vec4 ambientLight = vec4(0.2, 0.2, 0.2, 1.0);
@@ -42,7 +45,7 @@ void main() {
     // 1.0 = fully lit, 0.0 = fully shadowed
 
     // === Normalized inputs ===
-    vec3 normal     = normalize(mat3(vNormalMatrix) * vNormal);
+    vec3 normal = normalize(mat3(vNormalMatrix) * vNormal);
 
     // === Basic diffuse ===
     float NdotL = max(dot(lightDirection, normal), 0.0);
@@ -70,8 +73,17 @@ void main() {
     vec3 fogColor = vec3(0.3, 0.3, 0.5);
     vec3 foggedColor = mix(shadedColor, fogColor, fogFactor);
 
+    // new color stuff
+    float feather = 5.0;
+    float revealRadius = 20.0;
+    float d = distance(vWorldPosition, vPlayerPosition);
+    float reveal = smoothstep(revealRadius, revealRadius - feather, d);
+
     // === Final output ===
-    outColor = vec4(foggedColor, baseColor.a);
+    // outColor = vec4(foggedColor, baseColor.a);
+    float gray = dot(foggedColor, vec3(.299, .587, .114));
+    vec3 grayedMixColor = mix(vec3(gray), foggedColor, reveal);
+    outColor = vec4(grayedMixColor, baseColor.a);
 
     if (outColor.a < 0.2) {
         discard;

@@ -4,13 +4,11 @@ import { GameState } from '@/game-states/game.state';
 
 let previousTime = 0;
 const interval = 1000 / 60;
-
-document.onclick = startGame;
-
+msg.innerHTML = '';
+startGame();
 async function startGame() {
   document.onclick = () => tmpl.requestPointerLock();
-    tmpl.requestPointerLock();
-    msg.innerHTML = '';
+    // tmpl.requestPointerLock();
 
     await initTextures();
 

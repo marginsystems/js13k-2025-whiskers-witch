@@ -11,11 +11,13 @@ import {playSong} from "@/sounds/song";
 import {makeWorld} from "@/modeling/full-world";
 import {makeFloor} from "@/modeling/world-geography";
 import {EnemyManager} from "@/enemy-manager";
+import {gl} from "@/engine/renderer/lil-gl";
 
 export class GameState implements State {
   player: ThirdPersonPlayer;
   scene: Scene;
-
+  private worldSize = 64;
+  worldRevealedData = new Uint8Array(64 * 64);
 
   witchManager: WitchManager;
   enemyManager: EnemyManager;
@@ -35,8 +37,15 @@ export class GameState implements State {
     this.witchManager = new WitchManager(this.scene, this.octree);
     this.enemyManager = new EnemyManager(this.scene);
 
-    playSong();
-    setInterval(playSong, 14_200);
+    this.worldRevealedData[32 * 32] = 0xff;
+
+    const worldRevealTexture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, worldRevealTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, this.worldRevealedData);
+
+    // playSong();
+    // setInterval(playSong, 14_200);
   }
 
 
@@ -51,6 +60,6 @@ export class GameState implements State {
     this.enemyManager.update(this.player);
     this.witchManager.update(this.player);
     this.scene.updateWorldMatrix();
-    render(this.player.camera, this.scene);
+    render(this.player.camera, this.scene, this.player, this.worldRevealedData);
   }
 }

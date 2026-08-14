@@ -6,9 +6,12 @@ layout(location = 2) in float aDepth;
 layout(location = 3) in vec3 aCoords;
 layout(location = 4) in vec3 aCoords1;
 
+uniform vec3 playerPosition;
+
 uniform mat4 modelviewProjection;
 uniform mat4 normalMatrix;
 uniform mat4 lightPovMvp;
+uniform mat4 worldMatrix;
 
 uniform float alpha;
 uniform int frameA;
@@ -20,6 +23,8 @@ out float vDepth;
 out vec3 vNormal;
 out mat4 vNormalMatrix;
 out vec4 positionFromLightPov;
+out vec3 vPlayerPosition;
+out vec3 vWorldPosition;
 
 void main() {
     keyframes[0] = vec4(aCoords, 1.0);
@@ -33,4 +38,6 @@ void main() {
     vNormal = aNormal;
     vNormalMatrix = normalMatrix;
     positionFromLightPov = lightPovMvp * coords;
+    vPlayerPosition = playerPosition;
+    vWorldPosition = (worldMatrix * coords).xyz;
 }
