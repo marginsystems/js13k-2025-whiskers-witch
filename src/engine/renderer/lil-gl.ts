@@ -8,7 +8,7 @@ import {
   skybox_fragment_glsl,
   skybox_vertex_glsl,
   uSampler,
-  vertex_glsl
+  vertex_glsl, worldReveal
 } from '@/engine/shaders/shaders';
 
 export class LilGl {
@@ -39,11 +39,13 @@ export class LilGl {
 
    const shadowMapLocation = this.gl.getUniformLocation(this.program, shadowMap);
    const textureLocation = this.gl.getUniformLocation(this.program, uSampler);
+   const worldRevealLocation = this.gl.getUniformLocation(this.program, worldReveal);
    const skyboxLocation = this.gl.getUniformLocation(this.skyboxProgram, uSampler)!;
 
    this.gl.useProgram(this.program);
    this.gl.uniform1i(textureLocation, 0);
    this.gl.uniform1i(shadowMapLocation, 1);
+   this.gl.uniform1i(worldRevealLocation, 3);
 
    this.gl.useProgram(this.skyboxProgram);
    this.gl.uniform1i(skyboxLocation, 2);

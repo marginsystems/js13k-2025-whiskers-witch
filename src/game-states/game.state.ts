@@ -16,8 +16,8 @@ import {gl} from "@/engine/renderer/lil-gl";
 export class GameState implements State {
   player: ThirdPersonPlayer;
   scene: Scene;
-  private worldSize = 64;
-  worldRevealedData = new Uint8Array(64 * 64);
+  private worldRevealDataSize = 128;
+  worldRevealedData = new Uint8Array(128 * 128);
 
   witchManager: WitchManager;
   enemyManager: EnemyManager;
@@ -37,12 +37,13 @@ export class GameState implements State {
     this.witchManager = new WitchManager(this.scene, this.octree);
     this.enemyManager = new EnemyManager(this.scene);
 
-    this.worldRevealedData[32 * 32] = 0xff;
+    this.worldRevealedData[16 * 16] = 0xff;
 
     const worldRevealTexture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE2);
+    gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, worldRevealTexture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, this.worldRevealedData);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, this.worldRevealedData);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 
     // playSong();
     // setInterval(playSong, 14_200);
@@ -56,10 +57,34 @@ export class GameState implements State {
   }, 0);
 
   onUpdate() {
+    gl.activeTexture(gl.TEXTURE3);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.worldRevealDataSize, this.worldRevealDataSize, gl.RED, gl.UNSIGNED_BYTE, this.worldRevealedData);
+
+    this.revealAt(this.player.collisionSphere.center.x, this.player.collisionSphere.center.z);
     this.player.update(this.octree);
     this.enemyManager.update(this.player);
     this.witchManager.update(this.player);
     this.scene.updateWorldMatrix();
     render(this.player.camera, this.scene, this.player, this.worldRevealedData);
+  }
+
+  private revealAt(worldX: number, worldZ: number) {
+    // the "magic numbers" 536 and 524 come from taking the octree min/max for a given direction and getting the span between them
+    const x = Math.floor((worldX - this.octree.bounds.min.x) / 536 * this.worldRevealDataSize);
+    const y = Math.floor((worldZ - this.octree.bounds.min.z) / 524 * this.worldRevealDataSize);
+
+    const r = 2;
+
+    for (let dy = -r; dy <= r; ++dy) {
+      for (let dx = -r; dx <= r; ++dx) {
+        if (dx * dx + dy * dy > r * r) continue;
+
+        const px = x + dx;
+        const py = y + dy;
+
+        if (px >= 0 && px < this.worldRevealDataSize && py >= 0 && py < this.worldRevealDataSize)
+          this.worldRevealedData[py * this.worldRevealDataSize + px] = 255;
+      }
+    }
   }
 }

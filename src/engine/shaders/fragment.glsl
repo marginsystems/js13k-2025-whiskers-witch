@@ -13,10 +13,13 @@ in vec3 vWorldPosition;
 
 uniform mediump sampler2DArray uSampler;
 uniform mediump sampler2DShadow shadowMap;
-uniform mediump sampler2d worldReveal;
+uniform mediump sampler2D worldReveal;
 
 vec3 lightDirection = normalize(vec3(0.3, 0.3, 0.2));
 vec4 ambientLight = vec4(0.2, 0.2, 0.2, 1.0);
+
+vec2 worldMin = vec2(-260, -267);
+vec2 worldRevealSize = vec2(536, 524);
 
 out vec4 outColor;
 
@@ -75,14 +78,22 @@ void main() {
 
     // new color stuff
     float feather = 5.0;
-    float revealRadius = 20.0;
-    float d = distance(vWorldPosition, vPlayerPosition);
-    float reveal = smoothstep(revealRadius, revealRadius - feather, d);
+    float revealRadius = 60.0;
+
+    vec2 uv = (vWorldPosition.xz - worldMin) / worldRevealSize;
+    float revealed = texture(worldReveal, uv).r;
+    float edge = revealed * (1. - revealed) * 0.2;
+    foggedColor += edge * 2.0;
+
+
+
+//    float d = distance(vWorldPosition, vPlayerPosition);
+//    float reveal = smoothstep(revealRadius, revealRadius - feather, d);
 
     // === Final output ===
     // outColor = vec4(foggedColor, baseColor.a);
     float gray = dot(foggedColor, vec3(.299, .587, .114));
-    vec3 grayedMixColor = mix(vec3(gray), foggedColor, reveal);
+    vec3 grayedMixColor = mix(vec3(gray), foggedColor, revealed);
     outColor = vec4(grayedMixColor, baseColor.a);
 
     if (outColor.a < 0.2) {
